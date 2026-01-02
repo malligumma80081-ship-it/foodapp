@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics | FoodApp</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <nav class="glass">
+        <a href="index.html" class="logo"> FoodApp</a>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="#" onclick="localStorage.removeItem('access_token'); window.location.href='index.html'">Logout</a>
+        </div>
+    </nav>
+
+    <main style="padding: 40px 5%;">
+        <h1 style="margin-bottom: 40px;">Delivery Time & Order <span style="color: var(--primary);">Analytics</span>
+        </h1>
+
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 30px; margin-bottom: 40px;">
+            <div class="premium-card">
+                <h3 style="margin-bottom: 20px;">Average Delivery Time (Min)</h3>
+                <canvas id="deliveryChart"></canvas>
+            </div>
+            <div class="premium-card">
+                <h3 style="margin-bottom: 20px;">Peak Order Hours</h3>
+                <canvas id="peakChart"></canvas>
+            </div>
+        </div>
+
+        <div class="premium-card">
+            <h3 style="margin-bottom: 20px;">Restaurant Rankings</h3>
+            <div id="rankingList">
+                <p>Loading ranking data...</p>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import api from './js/api.js';
+
+        const initCharts = async () => {
+            const deliveryData = await api.getAnalytics('delivery-performance');
+            const peakData = await api.getAnalytics('peak-hours');
+            const rankings = await api.getAnalytics('restaurant-rankings');
+
+            // Delivery Chart
+            new Chart(document.getElementById('deliveryChart'), {
+                type: 'bar',
+                data: {
+                    labels: deliveryData.map(d => d.partner),
+                    datasets: [{
+                        label: 'Avg Minutes',
+                        data: deliveryData.map(d => d.avg_time_minutes),
+                        backgroundColor: '#ff4757',
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.1)' } } }
+                }
+            });
+
+            // Peak Chart
+            new Chart(document.getElementById('peakChart'), {
+                type: 'line',
+                data: {
+                    labels: peakData.map(d => `${d.hour}:00`),
+                    datasets: [{
+                        label: 'Order Count',
+                        data: peakData.map(d => d.count),
+                        borderColor: '#ff4757',
+                        tension: 0.4,
+                        fill: true,
+                        backgroundColor: 'rgba(255, 71, 87, 0.1)'
+                    }]
+                }
+            });
+
+            // Rankings
+            document.getElementById('rankingList').innerHTML = `
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr style="text-align: left; border-bottom: 1px solid var(--glass-border);">
+                            <th style="padding: 15px;">Restaurant</th>
+                            <th>Rating</th>
+                            <th>Total Orders</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rankings.map(r => `
+                            <tr style="border-bottom: 1px solid var(--glass-border);">
+                                <td style="padding: 15px;">${r.name}</td>
+                                <td>★ ${r.rating.toFixed(1)}</td>
+                                <td>${r.orders}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        };
+
+        initCharts();
+    </script>
+</body>
+
+</html>

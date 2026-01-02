@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Cart | FoodApp</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid var(--glass-border);
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .cart-item:last-child {
+            border-bottom: none;
+        }
+
+        .qty-control {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: var(--glass);
+            padding: 8px 12px;
+            border-radius: 12px;
+        }
+
+        .qty-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: none;
+            background: var(--primary);
+            color: white;
+            font-weight: 800;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .qty-btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .remove-btn {
+            color: var(--primary);
+            background: rgba(255, 71, 87, 0.1);
+            border: 1px solid var(--primary);
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="glass">
+        <a href="index.html" class="logo"><span>🚀</span> FoodApp</a>
+        <div class="nav-links" id="navLinks"></div>
+    </nav>
+
+    <main class="animate-fade" style="padding: 40px 5%; max-width: 850px; margin: 0 auto;">
+        <h1 style="margin-bottom: 30px; font-size: 2.5rem;">Shopping <span style="color: var(--primary);">Cart</span>
+        </h1>
+
+        <div id="cartContent" class="premium-card">
+            <!-- Cart items injected here -->
+            <div style="text-align: center; padding: 60px;">
+                <span style="font-size: 4rem;">🛒</span>
+                <p style="color: var(--text-muted); margin-top: 20px; font-size: 1.2rem;">Your cart is feeling light.
+                </p>
+                <a href="index.html" class="btn-primary" style="margin-top: 25px;">Go Browse Food</a>
+            </div>
+        </div>
+
+        <div id="cartSummary" class="premium-card" style="margin-top: 30px; display: none;">
+            <div style="display: flex; flex-direction: column; gap: 15px; margin-bottom: 25px;">
+                <div style="display: flex; justify-content: space-between; color: var(--text-muted);">
+                    <span>Subtotal</span>
+                    <span id="subtotalText">₹0</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; color: var(--text-muted);">
+                    <span>Delivery Fee</span>
+                    <span>₹40</span>
+                </div>
+                <div
+                    style="display: flex; justify-content: space-between; margin-top: 10px; padding-top: 15px; border-top: 1px solid var(--glass-border);">
+                    <span style="font-size: 1.4rem; font-weight: 800;">Grand Total</span>
+                    <span id="totalText" style="font-size: 1.4rem; font-weight: 800; color: var(--primary);">₹0</span>
+                </div>
+            </div>
+            <button id="checkoutBtn" class="btn-primary"
+                style="width: 100%; padding: 18px; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                <span>Place Order</span> 🚀
+            </button>
+        </div>
+    </main>
+
+    <script type="module" src="./js/navbar.js"></script>
+    <script type="module">
+        import api from './js/api.js';
+
+        const renderCart = () => {
+            const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+            const container = document.getElementById('cartContent');
+            const summary = document.getElementById('cartSummary');
+
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 60px;">
+                        <span style="font-size: 4rem;">🛒</span>
+                        <p style="color: var(--text-muted); margin-top: 20px; font-size: 1.2rem;">Your cart is feeling light.</p>
+                        <a href="auth/login.html" class="btn-primary" style="margin-top: 20px; display: inline-block;">Login Now</a>
+                    </div>
+                `;
+                summary.style.display = 'none';
+                return;
+            }
+
+            summary.style.display = 'block';
+            let subtotal = 0;
+
+            container.innerHTML = `
+                <div style="padding: 10px 0;">
+                    ${cart.map((item, idx) => {
+                subtotal += item.price * item.quantity;
+                return `
+                            <div class="cart-item">
+                                <div>
+                                    <h3 style="margin: 0; font-size: 1.2rem;">${item.name}</h3>
+                                    <p style="color: var(--text-muted); margin-top: 5px;">₹${item.price} each</p>
+                                    <button onclick="itemAction(${idx}, 'remove')" class="remove-btn">Remove</button>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 20px;">
+                                    <div style="text-align: right; margin-right: 15px;">
+                                        <p style="font-weight: 800; font-size: 1.1rem;">₹${item.price * item.quantity}</p>
+                                    </div>
+                                    <div class="qty-control">
+                                        <button onclick="itemAction(${idx}, -1)" class="qty-btn">-</button>
+                                        <span style="font-weight: 800; min-width: 25px; text-align: center; font-size: 1.1rem;">${item.quantity}</span>
+                                        <button onclick="itemAction(${idx}, 1)" class="qty-btn">+</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+            }).join('')}
+                </div>
+            `;
+
+            document.getElementById('subtotalText').innerText = `₹${subtotal}`;
+            document.getElementById('totalText').innerText = `₹${subtotal + 40}`;
+        };
+
+        window.itemAction = (idx, action) => {
+            let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+
+            if (action === 'remove') {
+                cart.splice(idx, 1);
+            } else {
+                cart[idx].quantity += action;
+                if (cart[idx].quantity <= 0) cart.splice(idx, 1);
+            }
+
+            localStorage.setItem('cart', JSON.stringify(cart));
+            renderCart();
+        };
+
+        document.getElementById('checkoutBtn').onclick = async () => {
+            const token = localStorage.getItem('access_token');
+            if (!token) {
+                alert('Please login to place an order!');
+                window.location.href = 'auth/login.html';
+                return;
+            }
+
+            const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+            const restaurantId = cart[0].restaurantId;
+
+            const orderData = {
+                restaurant_id: parseInt(restaurantId),
+                delivery_address: "Current Saved Address",
+                items: cart.map(i => ({ menu_item_id: i.id, quantity: i.quantity }))
+            };
+
+            const btn = document.getElementById('checkoutBtn');
+            btn.innerText = "Processing...";
+            btn.disabled = true;
+
+            try {
+                const res = await api.placeOrder(orderData);
+                if (res.id) {
+                    alert('Order #' + res.id + ' placed successfully! ✨');
+                    localStorage.removeItem('cart');
+                    window.location.href = 'orders.html';
+                } else {
+                    alert('Error: ' + (res.detail || "Could not place order"));
+                    btn.innerText = "Place Order";
+                    btn.disabled = false;
+                }
+            } catch (err) {
+                alert('Checkout failed: ' + err.message);
+                btn.innerText = "Place Order";
+                btn.disabled = false;
+            }
+        };
+
+        renderCart();
+    </script>
+</body>
+
+</html>

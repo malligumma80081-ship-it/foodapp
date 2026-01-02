@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | FoodApp</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <nav class="glass">
+        <a href="index.html" class="logo"><span>🚀</span> FoodApp</a>
+        <div class="nav-links" id="navLinks">
+            <!-- Nav handled by navbar.js -->
+        </div>
+    </nav>
+
+    <main class="animate-fade" style="padding: 40px 5%; max-width: 600px; margin: 0 auto;">
+        <h1 style="margin-bottom: 30px;">User Profile</h1>
+
+        <div class="premium-card">
+            <form id="profileForm" class="auth-form" style="display: flex; flex-direction: column; gap: 20px;">
+                <div class="form-group">
+                    <label>Username (cannot change)</label>
+                    <input type="text" id="username" class="input-field" disabled>
+                </div>
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="fullName" class="input-field" placeholder="Enter your full name">
+                </div>
+                <div class="form-group">
+                    <label>Phone Number</label>
+                    <input type="text" id="phone" class="input-field" placeholder="Enter phone number">
+                </div>
+                <div class="form-group">
+                    <label>Delivery Address</label>
+                    <textarea id="address" class="input-field" style="min-height: 100px;"
+                        placeholder="Enter address"></textarea>
+                </div>
+                <button type="submit" class="btn-primary" style="padding: 15px;">Update Profile</button>
+            </form>
+            <p id="message" style="margin-top: 15px; text-align: center; display: none;"></p>
+        </div>
+    </main>
+
+    <script type="module" src="./js/navbar.js"></script>
+    <script type="module">
+        import api from './js/api.js';
+
+        const form = document.getElementById('profileForm');
+        const msg = document.getElementById('message');
+
+        const loadProfile = async () => {
+            try {
+                const user = await api.getMe();
+                document.getElementById('username').value = user.username;
+                document.getElementById('fullName').value = user.full_name || '';
+                document.getElementById('phone').value = user.phone || '';
+                document.getElementById('address').value = user.address || '';
+            } catch (err) {
+                console.error(err);
+                window.location.href = 'auth/login.html';
+            }
+        };
+
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            const updates = {
+                full_name: document.getElementById('fullName').value,
+                phone: document.getElementById('phone').value,
+                address: document.getElementById('address').value
+            };
+
+            try {
+                const res = await api.updateProfile(updates);
+
+                if (res.ok) {
+                    msg.innerText = "Profile updated successfully! ✨";
+                    msg.style.color = "#2ecc71";
+                    msg.style.display = "block";
+                } else {
+                    const data = await res.json();
+                    msg.innerText = "Error: " + (data.detail || "Update failed");
+                    msg.style.color = "var(--primary)";
+                    msg.style.display = "block";
+                }
+            } catch (err) {
+                msg.innerText = "Update failed: " + err.message;
+                msg.style.color = "var(--primary)";
+                msg.style.display = "block";
+            }
+        };
+
+        loadProfile();
+    </script>
+</body>
+
+</html>

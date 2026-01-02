@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> Login |FoodApp</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../style.css">
+</head>
+
+<body class="animate-fade">
+    <nav class="glass">
+        <a href="../index.html" class="logo"><span>🚀</span> FoodApp</a>
+        <div class="nav-links" id="navLinks"></div>
+    </nav>
+
+    <div class="auth-container">
+        <div class="premium-card auth-card">
+            <h2 style="font-size: 2.2rem; margin-bottom: 10px; text-align: center; font-weight: 800;">Welcome <span
+                    style="color: var(--primary);">Back</span></h2>
+            <p style="text-align: center; color: var(--text-muted); margin-bottom: 30px;">Login to your FoodApp account
+            </p>
+
+            <form id="loginForm" style="display: flex; flex-direction: column; gap: 20px;">
+                <div class="input-group">
+                    <label>Username or Email</label>
+                    <input type="text" id="username" placeholder="Enter your username" required autocomplete="username">
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="password" placeholder="••••••••" required
+                        autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%; padding: 16px; font-weight: 600;">Sign In
+                    🍕</button>
+            </form>
+
+            <p style="text-align: center; margin-top: 25px; color: var(--text-muted);">
+                Don't have an account? <a href="signup.html" style="color: var(--primary); font-weight: 600;">Create
+                    Account</a>
+            </p>
+            <div id="errorMsg"
+                style="color: var(--primary); margin-top: 15px; text-align: center; font-size: 0.9rem; display: none;">
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import api from '../js/api.js';
+        import { showToast } from '../js/utils.js';
+        import '../js/navbar.js';
+
+        document.getElementById('loginForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+            const btn = e.target.querySelector('button');
+            const errorDiv = document.getElementById('errorMsg');
+
+            btn.innerText = "Authenticating...";
+            btn.disabled = true;
+
+            try {
+                const res = await api.login(user, pass);
+                if (res.access_token) {
+                    showToast('Login successful! Redirecting...');
+                    setTimeout(() => window.location.href = '../index.html', 1000);
+                } else {
+                    errorDiv.innerText = res.detail || "Invalid credentials";
+                    errorDiv.style.display = 'block';
+                    showToast(res.detail || "Login failed", 'error');
+                }
+            } catch (err) {
+                errorDiv.innerText = "Connection error";
+                errorDiv.style.display = 'block';
+                showToast("Server unreachable", 'error');
+            } finally {
+                btn.innerText = "Sign In 🍕";
+                btn.disabled = false;
+            }
+        };
+    </script>
+</body>
+
+</html>

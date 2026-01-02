@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delivery Dashboard | FoodApp</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .delivery-card {
+            border-left: 5px solid var(--primary);
+            margin-bottom: 25px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+        }
+
+        .action-btn {
+            width: 100%;
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-pickup {
+            background: #f1c40f;
+            color: #2c3e50;
+        }
+
+        .btn-pickup:hover {
+            background: #f39c12;
+        }
+
+        .btn-deliver {
+            background: #2ecc71;
+            color: white;
+        }
+
+        .btn-deliver:hover {
+            background: #27ae60;
+        }
+
+        .btn-disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="glass">
+        <a href="index.html" class="logo"><span>🚀</span> FoodApp</a>
+        <div class="nav-links" id="navLinks"></div>
+    </nav>
+
+    <main class="animate-fade" style="padding: 40px 5%; max-width: 900px; margin: 0 auto;">
+        <h1 style="margin-bottom: 30px; font-size: 2.5rem;">Delivery <span
+                style="color: var(--primary);">Dashboard</span></h1>
+
+        <div id="deliveriesList">
+            <div style="text-align: center; padding: 60px;">
+                <p style="color: var(--text-muted);">Loading assignments...</p>
+            </div>
+        </div>
+    </main>
+
+    <script type="module" src="./js/navbar.js"></script>
+    <script type="module">
+        import api from './js/api.js';
+
+        const loadDeliveries = async () => {
+            const container = document.getElementById('deliveriesList');
+
+            try {
+                const token = localStorage.getItem('access_token');
+                if (!token) {
+                    window.location.href = 'auth/login.html';
+                    return;
+                }
+
+                const deliveries = await api.getMyDeliveries();
+
+                if (!deliveries || deliveries.length === 0) {
+                    container.innerHTML = '<p style="text-align: center; color: var(--text-muted);">No active deliveries assigned yet.</p>';
+                    return;
+                }
+
+                container.innerHTML = deliveries.map(d => {
+                    let actionBtn = '';
+                    if (!d.picked_up_at) {
+                        actionBtn = `<button onclick="handleAction(${d.id}, 'pickup')" class="action-btn btn-pickup">Confirm Pickup from Restaurant</button>`;
+                    } else if (!d.delivered_at) {
+                        actionBtn = `<button onclick="handleAction(${d.id}, 'delivered')" class="action-btn btn-deliver">Mark as Delivered</button>`;
+                    } else {
+                        actionBtn = `<button class="action-btn btn-disabled" disabled>Completed</button>`;
+                    }
+
+                    return `
+                    <div class="premium-card delivery-card">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                            <h3 style="margin: 0;">Order #${d.order_id}</h3>
+                            <span style="color: var(--text-muted); font-size: 0.9rem;">${new Date(d.assigned_at).toLocaleString()}</span>
+                        </div>
+                        
+                        <div style="margin-bottom: 20px; color: var(--text-muted);">
+                             <p><strong>Est. Time:</strong> ${d.estimated_delivery_time} mins</p>
+                             <p><strong>Status:</strong> ${d.delivered_at ? 'Delivered' : d.picked_up_at ? 'Out for Delivery' : 'Assigned / Waiting for Pickup'}</p>
+                        </div>
+                        
+                        ${actionBtn}
+                    </div>
+                `}).join('');
+
+            } catch (err) {
+                console.error(err);
+                container.innerHTML = '<p style="text-align: center; color: var(--primary);">Failed to load deliveries.</p>';
+            }
+        };
+
+        // Make function global for onclick
+        window.handleAction = async (id, action) => {
+            if (!confirm(`Are you sure you want to mark this as ${action}?`)) return;
+
+            try {
+                const res = await api.updateDeliveryStatus(id, action);
+
+                if (res.ok) {
+                    loadDeliveries(); // Reload list
+                } else {
+                    alert('Action failed');
+                }
+            } catch (e) {
+                console.error(e);
+                alert('Connection error');
+            }
+        };
+
+        loadDeliveries();
+    </script>
+</body>
+
+</html>

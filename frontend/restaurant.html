@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Menu | FoodApp</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .category-header {
+            margin: 40px 0 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .item-card {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .item-image {
+            height: 160px;
+            background: var(--glass);
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+        }
+
+        .price-tag {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .cart-badge {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: var(--primary);
+            width: 70px;
+            height: 70px;
+            border-radius: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            box-shadow: 0 10px 30px rgba(255, 71, 87, 0.4);
+            cursor: pointer;
+            z-index: 1000;
+            transition: var(--transition);
+        }
+
+        .cart-badge:hover {
+            transform: scale(1.1);
+        }
+
+        .cart-count {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: white;
+            color: var(--primary);
+            width: 24px;
+            height: 24px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--primary);
+        }
+
+        .qty-control {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: var(--glass);
+            padding: 5px 10px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .qty-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: none;
+            background: var(--primary);
+            color: white;
+            font-weight: 800;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .qty-btn:hover {
+            background: var(--primary-hover);
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="glass">
+        <a href="index.html" class="logo"><span> </span> FoodApp</a>
+        <div class="nav-links" id="navLinks"></div>
+    </nav>
+
+    <main class="animate-fade" style="padding: 40px 5%;">
+        <div id="restaurantHero" class="premium-card"
+            style="margin-bottom: 40px; display: flex; gap: 40px; align-items: center;">
+            <div id="resIcon"
+                style="font-size: 4rem; width: 120px; height: 120px; background: var(--glass); border-radius: 20px; display: flex; align-items: center; justify-content: center;">
+                🏪</div>
+            <div>
+                <h1 id="resName" style="font-size: 2.5rem; margin-bottom: 5px;">Loading...</h1>
+                <p id="resCuisine" style="color: var(--text-muted); margin-bottom: 10px;">Cuisine Type</p>
+                <div style="display: flex; gap: 20px;">
+                    <span id="resRating" style="color: gold">★ 0.0</span>
+                    <span id="resAddress" style="color: var(--text-muted)">Address Info</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="menuCategories">
+            <!-- Categories and items will be injected here -->
+        </div>
+    </main>
+
+    <div class="cart-badge" onclick="window.location.href='cart.html'">
+        🛒
+        <span id="globalCartCount" class="cart-count">0</span>
+    </div>
+
+    <script type="module" src="./js/navbar.js"></script>
+    <script type="module">
+        import api from './js/api.js';
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const restaurantId = urlParams.get('id');
+        let currentRestaurantData = null;
+
+        const loadMenu = async () => {
+            if (!restaurantId) return;
+            try {
+                const data = await api.getRestaurantDetails(restaurantId);
+                currentRestaurantData = data;
+
+                document.getElementById('resName').innerText = data.name;
+                document.getElementById('resCuisine').innerText = data.cuisine_type;
+                document.getElementById('resRating').innerText = `★ ${data.rating.toFixed(1)}`;
+                document.getElementById('resAddress').innerText = data.address;
+                document.getElementById('resIcon').innerText = data.cuisine_type === 'Italian' ? '🍕' : data.cuisine_type === 'American' ? '🍔' : '🍛';
+
+                renderMenu(data);
+                updateCartUI();
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        const renderMenu = (data) => {
+            const container = document.getElementById('menuCategories');
+            if (data.categories.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: 40px;">No menu items listed yet.</p>';
+            } else {
+                container.innerHTML = data.categories.map(cat => `
+                    <div class="category-section">
+                        <h2 class="category-header">${cat.name}</h2>
+                        <div class="menu-grid">
+                            ${cat.items.map(item => `
+                                <div class="premium-card item-card">
+                                    <div class="item-image">
+                                        ${item.image_url ? `<img src="${item.image_url}" style="width: 100%; height: 100%; object-fit: cover;">` : '🍜'}
+                                    </div>
+                                    <div style="flex: 1">
+                                        <h3 style="margin-bottom: 5px;">${item.name}</h3>
+                                        <p style="color: var(--text-muted); font-size: 0.85rem;">${item.description || 'Deliciously prepared food.'}</p>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
+                                        <span class="price-tag">₹${item.price}</span>
+                                        <div id="ctrl-${item.id}">
+                                            <button onclick="updateCart(${item.id}, '${item.name}', ${item.price}, 1)" class="btn-primary" style="padding: 8px 20px;">Add +</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('');
+            }
+        };
+
+        window.updateCart = (id, name, price, delta) => {
+            let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+            const existing = cart.find(i => i.id === id);
+
+            if (existing) {
+                existing.quantity += delta;
+                if (existing.quantity <= 0) {
+                    cart = cart.filter(i => i.id !== id);
+                }
+            } else if (delta > 0) {
+                // Remove items from other restaurants before adding new one
+                if (cart.length > 0 && cart[0].restaurantId !== restaurantId) {
+                    if (!confirm("Your cart contains items from another restaurant. Replace it?")) return;
+                    cart = [];
+                }
+                cart.push({ id, name, price, quantity: 1, restaurantId });
+            }
+
+            localStorage.setItem('cart', JSON.stringify(cart));
+            updateCartUI();
+        };
+
+        const updateCartUI = () => {
+            const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+            let totalQty = 0;
+
+            // Update individual item controls
+            if (currentRestaurantData) {
+                currentRestaurantData.categories.forEach(cat => {
+                    cat.items.forEach(item => {
+                        const cartItem = cart.find(i => i.id === item.id);
+                        const ctrl = document.getElementById(`ctrl-${item.id}`);
+                        if (ctrl) {
+                            if (cartItem) {
+                                totalQty += cartItem.quantity;
+                                ctrl.innerHTML = `
+                                    <div class="qty-control">
+                                        <button class="qty-btn" onclick="updateCart(${item.id}, '${item.name}', ${item.price}, -1)">-</button>
+                                        <span style="font-weight: 800; min-width: 20px; text-align: center;">${cartItem.quantity}</span>
+                                        <button class="qty-btn" onclick="updateCart(${item.id}, '${item.name}', ${item.price}, 1)">+</button>
+                                    </div>
+                                `;
+                            } else {
+                                ctrl.innerHTML = `<button onclick="updateCart(${item.id}, '${item.name}', ${item.price}, 1)" class="btn-primary" style="padding: 8px 20px;">Add +</button>`;
+                            }
+                        }
+                    });
+                });
+            }
+
+            document.getElementById('globalCartCount').innerText = cart.reduce((acc, i) => acc + i.quantity, 0);
+        };
+
+        loadMenu();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodApp | Premium Food Delivery</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <nav class="glass">
+        <a href="index.html" class="logo">
+            <span>🚀</span> FoodApp
+        </a>
+        <div class="nav-links" id="navLinks">
+            <!-- navbar.js will inject links here -->
+        </div>
+        <div style="margin-left: 15px;">
+            <span id="backendStatus" style="font-size: 0.8rem; color: var(--text-muted); opacity: 0.8;">Backend:
+                checking...</span>
+        </div>
+    </nav>
+
+    <main class="animate-fade" style="padding: 40px 5%;">
+        <div id="hero" style="text-align: center; margin-bottom: 60px;">
+            <h1 style="font-size: 3.5rem; margin-bottom: 20px;">Craving Something <span
+                    style="color: var(--primary);">Amazing?</span></h1>
+            <p style="color: var(--text-muted); font-size: 1.2rem; margin-bottom: 40px;">Premium delivery from the best
+                restaurants in town.</p>
+
+            <div style="max-width: 600px; margin: 0 auto; display: flex; gap: 10px;">
+                <input type="text" id="searchInput" class="input-field" placeholder="Search for food or restaurants..."
+                    style="flex: 1">
+                <button class="btn-primary" style="padding: 10px 30px;">Search</button>
+            </div>
+        </div>
+
+        <section id="filterSection" style="margin-bottom: 40px;">
+            <div style="display: flex; gap: 15px; overflow-x: auto; padding-bottom: 15px; scrollbar-width: none;">
+                <button class="glass cuisine-btn active"
+                    style="padding: 10px 25px; border-radius: 30px; border: 1px solid var(--primary); color: var(--primary); cursor: pointer; white-space: nowrap;">All</button>
+                <button class="glass cuisine-btn"
+                    style="padding: 10px 25px; border-radius: 30px; border: 1px solid var(--glass-border); color: var(--text-muted); cursor: pointer; white-space: nowrap;">Italian</button>
+                <button class="glass cuisine-btn"
+                    style="padding: 10px 25px; border-radius: 30px; border: 1px solid var(--glass-border); color: var(--text-muted); cursor: pointer; white-space: nowrap;">American</button>
+                <button class="glass cuisine-btn"
+                    style="padding: 10px 25px; border-radius: 30px; border: 1px solid var(--glass-border); color: var(--text-muted); cursor: pointer; white-space: nowrap;">Indian</button>
+                <button class="glass cuisine-btn"
+                    style="padding: 10px 25px; border-radius: 30px; border: 1px solid var(--glass-border); color: var(--text-muted); cursor: pointer; white-space: nowrap;">Chinese</button>
+            </div>
+        </section>
+
+        <section id="restaurantsSection">
+            <h2 style="margin-bottom: 30px;">Popular Restaurants</h2>
+            <div id="restaurantGrid" class="grid-restaurants">
+                <!-- Data will be injected here -->
+                <div class="premium-card">Loading amazing food...</div>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="./js/navbar.js"></script>
+    <script type="module">
+        import api from './js/api.js';
+
+        const checkBackend = async () => {
+            const statusEl = document.getElementById('backendStatus');
+            if (!statusEl) return;
+            try {
+                const res = await fetch(`http://${window.location.hostname}:8080/`);
+                if (res.ok) {
+                    statusEl.innerHTML = "Backend: 🟢 Online";
+                    statusEl.style.color = "#2ecc71";
+                }
+            } catch (e) {
+                statusEl.innerHTML = "Backend: 🔴 Offline";
+                statusEl.style.color = "#ff4757";
+            }
+        };
+
+        const loadRestaurants = async (filterCuisine = 'All', searchQuery = '') => {
+            const grid = document.getElementById('restaurantGrid');
+            try {
+                let restaurants = await api.getRestaurants();
+
+                // Client-side filtering
+                if (filterCuisine !== 'All') {
+                    restaurants = restaurants.filter(r => r.cuisine_type === filterCuisine);
+                }
+                if (searchQuery) {
+                    restaurants = restaurants.filter(r =>
+                        r.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                        r.cuisine_type.toLowerCase().includes(searchQuery.toLowerCase())
+                    );
+                }
+
+                grid.innerHTML = restaurants.map(r => `
+                    <div class="premium-card" onclick="window.location.href='restaurant.html?id=${r.id}'" style="cursor: pointer; animation: fadeIn 0.4s ease forwards">
+                        <div style="height: 180px; background: linear-gradient(45deg, var(--glass), rgba(255, 71, 87, 0.05)); border-radius: 16px; margin-bottom: 20px; display: flex; align-items: center; justify-content: center; font-size: 3.5rem; transition: var(--transition);" class="card-img">
+                            ${r.cuisine_type === 'Italian' ? '🍕' : r.cuisine_type === 'American' ? '🍔' : r.cuisine_type === 'Indian' ? '🍛' : '🍲'}
+                        </div>
+                        <h3 style="margin-bottom: 10px;">${r.name}</h3>
+                        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 15px;">${r.cuisine_type} • ${r.address}</p>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="color: gold; font-weight: 600;">★ ${r.rating.toFixed(1)}</span>
+                            <span style="color: var(--primary); font-weight: 600; font-size: 0.9rem;">Order Now →</span>
+                        </div>
+                    </div>
+                `).join('') || `
+                    <div style="grid-column: 1/-1; text-align: center; color: var(--text-muted); padding: 40px;">
+                        No restaurants matching your search.
+                    </div>
+                `;
+            } catch (err) {
+                console.error("Failed to load restaurants:", err);
+                grid.innerHTML = `
+                    <div style="grid-column: 1/-1; text-align: center; padding: 40px;">
+                        <h3 style="color: #ff4757; margin-bottom: 10px;">Oops! Failed to load restaurants.</h3>
+                        <p style="color: var(--text-muted);">Please check if the backend server is running.</p>
+                        <button onclick="location.reload()" class="btn-primary" style="margin-top: 20px;">Try Again</button>
+                    </div>
+                `;
+            }
+        };
+
+        // Event Listeners
+        document.getElementById('searchInput').oninput = (e) => {
+            loadRestaurants('All', e.target.value);
+        };
+
+        document.querySelectorAll('.cuisine-btn').forEach(btn => {
+            btn.onclick = () => {
+                document.querySelectorAll('.cuisine-btn').forEach(b => {
+                    b.style.borderColor = 'var(--glass-border)';
+                    b.style.color = 'var(--text-muted)';
+                });
+                btn.style.borderColor = 'var(--primary)';
+                btn.style.color = 'var(--primary)';
+                loadRestaurants(btn.innerText);
+            }
+        });
+
+        checkBackend();
+        loadRestaurants();
+    </script>
+</body>
+
+</html>
